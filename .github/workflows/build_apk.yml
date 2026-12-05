@@ -18,11 +18,37 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
+          flutter-version: '3.27.1'
           channel: 'stable'
       - name: Initialize Android project files
         working-directory: yz_chess_vision
         run: flutter create --platforms=android .
+      - name: Fix Android SDK and Kotlin versions
+        working-directory: yz_chess_vision
+        run: |
+          python3 -c '
+          from pathlib import Path
+          import re
+
+          app_gradle = Path("android/app/build.gradle")
+          if app_gradle.exists():
+              txt = app_gradle.read_text()
+              txt = re.sub(r"compileSdk\s*=?\s*\d+", "compileSdk = 35", txt)
+              txt = re.sub(r"compileSdkVersion\s+\d+", "compileSdkVersion 35", txt)
+              app_gradle.write_text(txt)
+
+          settings_gradle = Path("android/settings.gradle")
+          if settings_gradle.exists():
+              stxt = settings_gradle.read_text()
+              stxt = re.sub(r"(org\.jetbrains\.kotlin\.android[\"'\'']?\s+version\s+[\"'\''])[^\"'\'']+", r"\g<1>1.9.24", stxt)
+              settings_gradle.write_text(stxt)
+
+          root_gradle = Path("android/build.gradle")
+          if root_gradle.exists():
+              rtxt = root_gradle.read_text()
+              rtxt = re.sub(r"ext\.kotlin_version\s*=\s*[\"'\''][^\"'\'']+[\"'\'']", "ext.kotlin_version = \"1.9.24\"", rtxt)
+              root_gradle.write_text(rtxt)
+          '
       - name: Install dependencies
         working-directory: yz_chess_vision
         run: flutter pub get
@@ -34,3 +60,4 @@ jobs:
         with:
           name: yz-chess-vision-apk
           path: yz_chess_vision/build/app/outputs/flutter-apk/app-release.apk
+
